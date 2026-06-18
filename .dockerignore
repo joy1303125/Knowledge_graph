@@ -1,0 +1,86 @@
+# Python-related files and directories
+__pycache__
+.cache
+
+# Virtual environment directories
+*.venv
+
+# Env
+env/
+*.env*
+.env_example
+
+# Distribution / build files
+site
+dist/
+build/
+.eggs/
+*.egg-info/
+*.tgz
+*.tar.gz
+
+# Exclude siles and folders
+*.yml
+.dockerignore
+Dockerfile
+Makefile
+
+# Exclude other projects
+/tests
+/scripts
+
+# Exclude large data / docs not needed in the image build context.
+# These are bind-mounted at runtime via docker-compose, so they must NOT be
+# baked into the image.
+/DB
+/SWGRgraph
+/SWGRinput
+/data
+/docs
+/examples
+/reproduce
+/k8s-deploy
+/lightrag_webui
+/lightrag-api
+/lightrag-viewer
+/LightRAG
+*.pdf
+*.PDF
+*.xlsx
+*.md
+# README.md is referenced by pyproject.toml (readme = "README.md") and is required
+# by the build backend, so it must remain in the build context.
+!README.md
+
+# Python version manager file
+.python-version
+
+# Reports
+*.coverage/
+*.log
+log/
+*.logfire
+
+# Cache
+.cache/
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.gradio
+.logfire
+temp/
+
+# MacOS-related files
+.DS_Store
+
+# VS Code settings (local configuration files)
+.vscode
+
+# file
+TODO.md
+
+# Exclude Git-related files
+.git
+.github
+.gitignore
+.pre-commit-config.yaml

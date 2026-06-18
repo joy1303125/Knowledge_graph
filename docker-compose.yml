@@ -1,0 +1,26 @@
+services:
+  lightrag:
+    container_name: lightrag-switchgear
+    image: ghcr.io/hkuds/lightrag:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      tags:
+        - ghcr.io/hkuds/lightrag:latest
+    ports:
+      - "${PORT:-9621}:9621"
+    volumes:
+      # Map the project's existing switchgear directories into the container paths
+      # that .env.docker (INPUT_DIR / WORKING_DIR) and the Dockerfile expect.
+      - ./SWGRinput:/app/data/inputs
+      - ./SWGRgraph:/app/data/rag_storage
+      - ./data/tiktoken:/app/data/tiktoken
+    env_file:
+      # Docker-specific env: container paths + host.docker.internal for host Ollama.
+      - .env.docker
+    environment:
+      - TIKTOKEN_CACHE_DIR=/app/data/tiktoken
+    restart: unless-stopped
+    extra_hosts:
+      # Lets the container reach services (e.g. Ollama) running on the host.
+      - "host.docker.internal:host-gateway"

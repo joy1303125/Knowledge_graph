@@ -1,0 +1,416 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 800px;
+                 background-color: #ffffff;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+             #loadingBar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width: 100%;
+                 height: 800px;
+                 background-color:rgba(200,200,200,0.8);
+                 -webkit-transition: all 0.5s ease;
+                 -moz-transition: all 0.5s ease;
+                 -ms-transition: all 0.5s ease;
+                 -o-transition: all 0.5s ease;
+                 transition: all 0.5s ease;
+                 opacity:1;
+             }
+
+             #bar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width:20px;
+                 height:20px;
+                 margin:auto auto auto auto;
+                 border-radius:11px;
+                 border:2px solid rgba(30,30,30,0.05);
+                 background: rgb(0, 173, 246); /* Old browsers */
+                 box-shadow: 2px 0px 4px rgba(0,0,0,0.4);
+             }
+
+             #border {
+                 position:absolute;
+                 top:10px;
+                 left:10px;
+                 width:500px;
+                 height:23px;
+                 margin:auto auto auto auto;
+                 box-shadow: 0px 0px 4px rgba(0,0,0,0.2);
+                 border-radius:10px;
+             }
+
+             #text {
+                 position:absolute;
+                 top:8px;
+                 left:530px;
+                 width:30px;
+                 height:50px;
+                 margin:auto auto auto auto;
+                 font-size:22px;
+                 color: #000000;
+             }
+
+             div.outerBorder {
+                 position:relative;
+                 top:400px;
+                 width:600px;
+                 height:44px;
+                 margin:auto auto auto auto;
+                 border:8px solid rgba(0,0,0,0.1);
+                 background: rgb(252,252,252); /* Old browsers */
+                 background: -moz-linear-gradient(top,  rgba(252,252,252,1) 0%, rgba(237,237,237,1) 100%); /* FF3.6+ */
+                 background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(252,252,252,1)), color-stop(100%,rgba(237,237,237,1))); /* Chrome,Safari4+ */
+                 background: -webkit-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Chrome10+,Safari5.1+ */
+                 background: -o-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Opera 11.10+ */
+                 background: -ms-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* IE10+ */
+                 background: linear-gradient(to bottom,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* W3C */
+                 filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fcfcfc', endColorstr='#ededed',GradientType=0 ); /* IE6-9 */
+                 border-radius:72px;
+                 box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+             }
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+            <div id="loadingBar">
+              <div class="outerBorder">
+                <div id="text">0%</div>
+                <div id="border">
+                  <div id="bar"></div>
+                </div>
+              </div>
+            </div>
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#97c2fc", "content": "Diagnostic Tests\nA set of electrical diagnostic procedures performed to assess the quality and endur...", "font": {"color": "black"}, "id": "ent-f98040fc6dd6e3f3c9c427d8939ae8f0", "label": "ent-f98040fc6dd6e3f3c9c427d8939ae8f0", "name": "Diagnostic Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "API Standard 546:2008\nAPI Standard 546:2008 provides specifications for brushless synchronous machin...", "font": {"color": "black"}, "id": "ent-a62aaf401fb7a066469f516cfcb60ac7", "label": "ent-a62aaf401fb7a066469f516cfcb60ac7", "name": "API Standard 546:2008", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 62539\nA category referring to a specific standard provided by IEC for conducting statistical ana...", "font": {"color": "black"}, "id": "ent-7e345bcc61df73a0496025d69f2dd512", "label": "ent-7e345bcc61df73a0496025d69f2dd512", "name": "IEC 62539", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 1\nFigure 1 is a comprehensive illustration that integrates multiple aspects related to the op...", "font": {"color": "black"}, "id": "ent-60806a484aa67dd4b1f9835cf1de9551", "label": "ent-60806a484aa67dd4b1f9835cf1de9551", "name": "Figure 1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Qualified Insulation Systems\nQualified insulation systems refer to electrical insulation systems tha...", "font": {"color": "black"}, "id": "ent-603c6a904518fc32e3d648955bcb2f09", "label": "ent-603c6a904518fc32e3d648955bcb2f09", "name": "Qualified Insulation Systems", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Vibration Displacement\nRefers to a measurement quantity for vibration that includes both displacemen...", "font": {"color": "black"}, "id": "ent-c0e7ac42228937c5315b77577ca83400", "label": "ent-c0e7ac42228937c5315b77577ca83400", "name": "Vibration Displacement", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Electropedia\nElectropedia, also known as the International Electrotechnical Vocabulary (IEV) online,...", "font": {"color": "black"}, "id": "ent-0efda4ae94a90f8f2ac4ec93e8e3f7dc", "label": "ent-0efda4ae94a90f8f2ac4ec93e8e3f7dc", "name": "Electropedia", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "International Organization for Standardization (ISO)\nThe International Organization for Standardizat...", "font": {"color": "black"}, "id": "ent-e8063cd8380dbc7fa2e08e76c4ed13ea", "label": "ent-e8063cd8380dbc7fa2e08e76c4ed13ea", "name": "International Organization for Standardization (ISO)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Supplement\nAn additional guideline provided by IEC to supplement ISO/IEC Directives for specific...", "font": {"color": "black"}, "id": "ent-b6ce8ff6d2bc3e7ced57387d777a8022", "label": "ent-b6ce8ff6d2bc3e7ced57387d777a8022", "name": "IEC Supplement", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "routine test\nA routine test refers to standard testing procedures conducted on each winding of an el...", "font": {"color": "black"}, "id": "ent-5ce43ebdefb0401195f89c2bf0917649", "label": "ent-5ce43ebdefb0401195f89c2bf0917649", "name": "routine test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "variable frequency drives\nVariable frequency drives are systems used to control the speed of electri...", "font": {"color": "black"}, "id": "ent-89f659b45c0005e57e6738a0f201b75b", "label": "ent-89f659b45c0005e57e6738a0f201b75b", "name": "variable frequency drives", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "U\u2032P (Rated Steep-Front Impulse Voltage Withstand)\nThe peak value of the steep-fronted impulse voltag...", "font": {"color": "black"}, "id": "ent-b59e65ee66733e6f064235be9aa9d3a0", "label": "ent-b59e65ee66733e6f064235be9aa9d3a0", "name": "U\u2032P (Rated Steep-Front Impulse Voltage Withstand)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60505:2011\nIEC 60505:2011 is a standard that provides definitions and terms related to electrica...", "font": {"color": "black"}, "id": "ent-7d185a2a0977d6a3f818162bd76959a1", "label": "ent-7d185a2a0977d6a3f818162bd76959a1", "name": "IEC 60505:2011", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 2\nFigure 2 provides comprehensive visual data concerning a machine with end-shield bearings, ...", "font": {"color": "black"}, "id": "ent-a876441e5617c00df92cac5bd24d5730", "label": "ent-a876441e5617c00df92cac5bd24d5730", "name": "Figure 2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines \u2013 Part 14\nA part of IEC 60034 series which focuses on mechanical vibrat...", "font": {"color": "black"}, "id": "ent-c7f8e76a1eb00817b5a0c4266e54643f", "label": "ent-c7f8e76a1eb00817b5a0c4266e54643f", "name": "Rotating Electrical Machines \u2013 Part 14", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18-1\nIEC 60034-18-1 is a standard category for the functional evaluation of insulation sys...", "font": {"color": "black"}, "id": "ent-aa895351586c9f9c0d11b8ddce1b7fb9", "label": "ent-aa895351586c9f9c0d11b8ddce1b7fb9", "name": "IEC 60034-18-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 10816-3\nISO 10816-3 provides standards for the evaluation of machine vibration by measuring non-...", "font": {"color": "black"}, "id": "ent-160159fc56f7f886d593838df046aed1", "label": "ent-160159fc56f7f886d593838df046aed1", "name": "ISO 10816-3", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Test Floor Stand\nA test floor stand is another form of mounting arrangement, commonly utilized in ma...", "font": {"color": "black"}, "id": "ent-98be9ee6d801143aca57c41f6c67f27f", "label": "ent-98be9ee6d801143aca57c41f6c67f27f", "name": "Test Floor Stand", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Publications\nA category encompassing the various types of publications issued by the Internation...", "font": {"color": "black"}, "id": "ent-2085d535c482a557cf60ec6ed7a599ee", "label": "ent-2085d535c482a557cf60ec6ed7a599ee", "name": "IEC Publications", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 7919-3\nISO 7919-3 covers mechanical vibration measurements on rotating shafts for non-reciprocat...", "font": {"color": "black"}, "id": "ent-39ce4839efe10024dddcf81d5ce0f726", "label": "ent-39ce4839efe10024dddcf81d5ce0f726", "name": "ISO 7919-3", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "webstore.iec.ch/advsearchform\nAdvanced search form on the IEC website for finding publications by va...", "font": {"color": "black"}, "id": "ent-79b5feb0b44d416aee8a4428da6c4116", "label": "ent-79b5feb0b44d416aee8a4428da6c4116", "name": "webstore.iec.ch/advsearchform", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 61858-2\nIEC 61858-2 is a category of horizontal standards describing simple material tests, spec...", "font": {"color": "black"}, "id": "ent-cc83787ab15503d74828280e798bdd3a", "label": "ent-cc83787ab15503d74828280e798bdd3a", "name": "IEC 61858-2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO Online browsing platform\nThe ISO Online browsing platform is a comprehensive online resource pro...", "font": {"color": "black"}, "id": "ent-1d9cd42e7dddf798315219663330ca36", "label": "ent-1d9cd42e7dddf798315219663330ca36", "name": "ISO Online browsing platform", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "quality control test\nQuality control tests are performed to ensure that a product meets predefined q...", "font": {"color": "black"}, "id": "ent-6464762f6407383f6df603eeb520c360", "label": "ent-6464762f6407383f6df603eeb520c360", "name": "quality control test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 7\nA figure that provides data on the worst-case voltage stressing turn-to-turn insulation in ...", "font": {"color": "black"}, "id": "ent-23269817e974d8c42224fb163a1eb5fb", "label": "ent-23269817e974d8c42224fb163a1eb5fb", "name": "Figure 7", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60216\nA series of standards dealing with electrical insulating materials and their thermal endur...", "font": {"color": "black"}, "id": "ent-8aa5d43ebc352aa647aacfae6a31f9f6", "label": "ent-8aa5d43ebc352aa647aacfae6a31f9f6", "name": "IEC 60216", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Reference Insulation System\nA reference insulation system whose performance has been established by ...", "font": {"color": "black"}, "id": "ent-4d6f39c700580977fb940d1b21fd5d7e", "label": "ent-4d6f39c700580977fb940d1b21fd5d7e", "name": "Reference Insulation System", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "webstore.iec.ch\nA web category or page that hosts documents and data related to IEC standards.\u003cSEP\u003eT...", "font": {"color": "black"}, "id": "ent-14e1ea588cf80bd3314b9506c7012515", "label": "ent-14e1ea588cf80bd3314b9506c7012515", "name": "webstore.iec.ch", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Reduced Functional Evaluation\nA reduced functional evaluation is a less extensive form of evaluation...", "font": {"color": "black"}, "id": "ent-185fd4ba5339071078939ef8ad6a433e", "label": "ent-185fd4ba5339071078939ef8ad6a433e", "name": "Reduced Functional Evaluation", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Customer Service Centre\nThe Customer Service Centre provided by the IEC for feedback and assistance ...", "font": {"color": "black"}, "id": "ent-ab6887741a892cfab33daa57996a227b", "label": "ent-ab6887741a892cfab33daa57996a227b", "name": "Customer Service Centre", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Electrical endurance graph\nAn electrical endurance graph is a graphical representation using data fr...", "font": {"color": "black"}, "id": "ent-c622892b59bb6687d0c94c09d5aacd1c", "label": "ent-c622892b59bb6687d0c94c09d5aacd1c", "name": "Electrical endurance graph", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "International Standards, Technical Specifications, Technical Reports, Publicly Available Specificati...", "font": {"color": "black"}, "id": "ent-690d93ce857644fd340aa01d863eb784", "label": "ent-690d93ce857644fd340aa01d863eb784", "name": "International Standards, Technical Specifications, Technical Reports, Publicly Available Specifications (PAS) and Guides", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 6\nFigure 6 applies to machines mounted in the vertical position.\u003cSEP\u003eFigure 6 is an example o...", "font": {"color": "black"}, "id": "ent-83a33586a6893316e46f6a1d49bc5519", "label": "ent-83a33586a6893316e46f6a1d49bc5519", "name": "Figure 6", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18-42\nIEC 60034-18-42 is a category that defines standards for the qualification of insula...", "font": {"color": "black"}, "id": "ent-c9ecd84ad8712d9851774395e167e08d", "label": "ent-c9ecd84ad8712d9851774395e167e08d", "name": "IEC 60034-18-42", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Reference Operating Conditions\nThese are the predefined service conditions for which machines and th...", "font": {"color": "black"}, "id": "ent-f0cfb78990c163531957f95953bce9a2", "label": "ent-f0cfb78990c163531957f95953bce9a2", "name": "Reference Operating Conditions", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Impulse Testing Sample Coils\nA procedure used to test the insulation systems of coils by applying im...", "font": {"color": "black"}, "id": "ent-ac71305999c4aac2ab1f4af9145b2d43", "label": "ent-ac71305999c4aac2ab1f4af9145b2d43", "name": "Impulse Testing Sample Coils", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Geneva\nGeneva is a city located in Switzerland where the headquarters of the International Electrote...", "font": {"color": "black"}, "id": "ent-3f6765c843a517aa042ae011230aa976", "label": "ent-3f6765c843a517aa042ae011230aa976", "name": "Geneva", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Just Published\nA service that informs users about all new publications released, available onlin...", "font": {"color": "black"}, "id": "ent-f30c82eca32e566c692d16ccca0c7a7d", "label": "ent-f30c82eca32e566c692d16ccca0c7a7d", "name": "IEC Just Published", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "International Standard IEC 60034-14:2018\nAn International Standard prepared by IEC Technical Committ...", "font": {"color": "black"}, "id": "ent-2e2578dacb16f8ccf36e8aa3f44b94da", "label": "ent-2e2578dacb16f8ccf36e8aa3f44b94da", "name": "International Standard IEC 60034-14:2018", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 4\nFigure 4 is a comprehensive illustration that integrates various aspects related to electri...", "font": {"color": "black"}, "id": "ent-cb64677c25f0deab53e5427c6af25f94", "label": "ent-cb64677c25f0deab53e5427c6af25f94", "name": "Figure 4", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Thermal Ageing Processes\nThe thermal ageing processes refer to the aging of insulation systems in ro...", "font": {"color": "black"}, "id": "ent-5dce007b755a6331289ca9a9a7a5fbcf", "label": "ent-5dce007b755a6331289ca9a9a7a5fbcf", "name": "Thermal Ageing Processes", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Glossary\nA glossary extracted from IEC publications issued between 2002 and 2015, containing ove...", "font": {"color": "black"}, "id": "ent-acd0f30c3262f9c38113cbec8d8dcdd4", "label": "ent-acd0f30c3262f9c38113cbec8d8dcdd4", "name": "IEC Glossary", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines - Part 18-1: Functional evaluation of insulation systems\nThis document ...", "font": {"color": "black"}, "id": "ent-c73e0a949fd8488bc7a0cb130e6dc7bb", "label": "ent-c73e0a949fd8488bc7a0cb130e6dc7bb", "name": "Rotating Electrical Machines - Part 18-1: Functional evaluation of insulation systems", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "API Standard 541:2014\nAPI Standard 541:2014 specifies guidelines for form-wound squirrel cage induct...", "font": {"color": "black"}, "id": "ent-463462e2aa494aacf46996ed77c0473f", "label": "ent-463462e2aa494aacf46996ed77c0473f", "name": "API Standard 541:2014", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Motorette\nA special test model for evaluating the electrical insulation system of random-wound windi...", "font": {"color": "black"}, "id": "ent-91202a5190f8afff51d147994a61fea8", "label": "ent-91202a5190f8afff51d147994a61fea8", "name": "Motorette", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Acceleration Factors\nFactors that increase the rate of aging in testing, used to simulate long-term ...", "font": {"color": "black"}, "id": "ent-7e2d71a2cd88e331f298876b9f74dd5d", "label": "ent-7e2d71a2cd88e331f298876b9f74dd5d", "name": "Acceleration Factors", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Resin Impregnation and Cure\nA process where resin is infused into and solidified within a component ...", "font": {"color": "black"}, "id": "ent-7848eabe30d367508dcdd8a88b58bf65", "label": "ent-7848eabe30d367508dcdd8a88b58bf65", "name": "Resin Impregnation and Cure", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Reference System\nA reference system in this context refers to a baseline set of parameters and perfo...", "font": {"color": "black"}, "id": "ent-b9f0fc86133dfbe37ec5cd3a2b9d9f82", "label": "ent-b9f0fc86133dfbe37ec5cd3a2b9d9f82", "name": "Reference System", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 5\nFigure 5 illustrates the Intermittent Periodic Duty With Electric Braking for Duty Type S5,...", "font": {"color": "black"}, "id": "ent-65a7d7cccc69f1e2a452e9d9046385d5", "label": "ent-65a7d7cccc69f1e2a452e9d9046385d5", "name": "Figure 5", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "3, rue de Varemb\u00e9\nThe address \u00273, rue de Varemb\u00e9\u0027 is part of the detailed contact information for IE...", "font": {"color": "black"}, "id": "ent-109e3f17a5d413a0f5f87accebbda4d5", "label": "ent-109e3f17a5d413a0f5f87accebbda4d5", "name": "3, rue de Varemb\u00e9", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines - Part 15: Impulse Voltage Withstand Levels Of Form-Wound Stator Coils ...", "font": {"color": "black"}, "id": "ent-bda4dea1f5ce3725f23b9101038939a6", "label": "ent-bda4dea1f5ce3725f23b9101038939a6", "name": "Rotating Electrical Machines - Part 15: Impulse Voltage Withstand Levels Of Form-Wound Stator Coils For Rotating A.C. Machines", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Routine Tests\nRoutine Tests are a category of examinations performed as standard practice on rotatin...", "font": {"color": "black"}, "id": "ent-376fc43b0c42212f8e125e0a2a1b8ae7", "label": "ent-376fc43b0c42212f8e125e0a2a1b8ae7", "name": "Routine Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Switzerland\nSwitzerland is a country in Europe and the location of IEC\u0027s headquarters.\u003cSEP\u003eSwitzerla...", "font": {"color": "black"}, "id": "ent-3ad08396dc5afa78f34f548eea3c1d64", "label": "ent-3ad08396dc5afa78f34f548eea3c1d64", "name": "Switzerland", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure 3\nFigure 3 illustrates examples of possible converter output voltage/frequency characteristic...", "font": {"color": "black"}, "id": "ent-50baf8ce027f79388371f6dbea5a8e9b", "label": "ent-50baf8ce027f79388371f6dbea5a8e9b", "name": "Figure 3", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rated Voltage\nRated Voltage pertains to the specified operating voltage range under which machines s...", "font": {"color": "black"}, "id": "ent-fec34f068cbca372048e79bb977fe33c", "label": "ent-fec34f068cbca372048e79bb977fe33c", "name": "Rated Voltage", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Candidate System\nA candidate system is a potential modification of the reference system that require...", "font": {"color": "black"}, "id": "ent-4c8c245053e76c77066fa21d91b3e660", "label": "ent-4c8c245053e76c77066fa21d91b3e660", "name": "Candidate System", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18 series\nThe IEC 60034-18 series is a set of standards for the functional evaluation of i...", "font": {"color": "black"}, "id": "ent-b1c3e9e37a74d2da9653e89db0873af0", "label": "ent-b1c3e9e37a74d2da9653e89db0873af0", "name": "IEC 60034-18 series", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Electrical Functional Tests\nElectrical functional tests subject insulation systems to electrical age...", "font": {"color": "black"}, "id": "ent-dd3e3ad9d722de79d85369ae36447598", "label": "ent-dd3e3ad9d722de79d85369ae36447598", "name": "Electrical Functional Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-14:2018\nThis document specifies the factory measurements, evaluation and limits of vibrati...", "font": {"color": "black"}, "id": "ent-aabce8187bdb6b0119fc5dba60aa72f7", "label": "ent-aabce8187bdb6b0119fc5dba60aa72f7", "name": "IEC 60034-14:2018", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Vibration Measurements\nVibration measurements refer to the process used during shop running tests an...", "font": {"color": "black"}, "id": "ent-9365a0a7ce707d1a6b55dbd66769d286", "label": "ent-9365a0a7ce707d1a6b55dbd66769d286", "name": "Vibration Measurements", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18-41\nA part of the IEC standards covering rotating electrical machines, focusing on parti...", "font": {"color": "black"}, "id": "ent-e0258bc0f8b4abd5a8bd9ac380ceccd1", "label": "ent-e0258bc0f8b4abd5a8bd9ac380ceccd1", "name": "IEC 60034-18-41", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Wire-Wound Winding\nWire-wound winding is a type of winding wound with one or several insulated condu...", "font": {"color": "black"}, "id": "ent-853b432aa921a60f2c5b6bafab79c321", "label": "ent-853b432aa921a60f2c5b6bafab79c321", "name": "Wire-Wound Winding", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Massive Foundation\nA massive foundation is a type of mounting arrangement used for rigidly securing ...", "font": {"color": "black"}, "id": "ent-b39335e638d5e5dee2824de0ce23c39a", "label": "ent-b39335e638d5e5dee2824de0ce23c39a", "name": "Massive Foundation", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEEE Standard for Petroleum and Chemical Industry 841:2009\nIEEE Standard 841:2009 defines standards ...", "font": {"color": "black"}, "id": "ent-7d5a3895b91533c1fb03ef3370e9ba1b", "label": "ent-7d5a3895b91533c1fb03ef3370e9ba1b", "name": "IEEE Standard for Petroleum and Chemical Industry 841:2009", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Table 2\nTable 2 is a comprehensive reference table mentioned within the text that serves multiple pu...", "font": {"color": "black"}, "id": "ent-d6a5ad9bf27f324410d4d188b4972555", "label": "ent-d6a5ad9bf27f324410d4d188b4972555", "name": "Table 2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Aging Sub-Cycle\nA phase in the test procedure where accelerated aging occurs to evaluate insulation ...", "font": {"color": "black"}, "id": "ent-bb6c6d3b3de88b780d4ef1856c7f246f", "label": "ent-bb6c6d3b3de88b780d4ef1856c7f246f", "name": "Aging Sub-Cycle", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Machine Under Test\nThe machine under test refers to the equipment being evaluated for vibration and ...", "font": {"color": "black"}, "id": "ent-13441f335ff7e606d8cc6223b9f1477e", "label": "ent-13441f335ff7e606d8cc6223b9f1477e", "name": "Machine Under Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Coil\nA coil consists of one or more turns of insulated conductors connected in series and surrounded...", "font": {"color": "black"}, "id": "ent-b59f43464380e4c2ab2b2639a2c40f60", "label": "ent-b59f43464380e4c2ab2b2639a2c40f60", "name": "Coil", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Dynamic-mechanical bending cycle test\nA dynamic-mechanical bending cycle test is a specialized exper...", "font": {"color": "black"}, "id": "ent-163b8c4b58c16d09a1a65681d8e1ab94", "label": "ent-163b8c4b58c16d09a1a65681d8e1ab94", "name": "Dynamic-mechanical bending cycle test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Type Test\nA test performed on one or more machines to validate that the design meets certain specifi...", "font": {"color": "black"}, "id": "ent-b5765ef40f5cc5bc9f0d2655310d07c7", "label": "ent-b5765ef40f5cc5bc9f0d2655310d07c7", "name": "Type Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 2041\nISO 2041 is a standard in the category of vibration and shock vocabulary....", "font": {"color": "black"}, "id": "ent-67a69d6ef924609dfd70f87d1004d02e", "label": "ent-67a69d6ef924609dfd70f87d1004d02e", "name": "ISO 2041", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Thermal Functional Tests\nThe purpose of these tests is to provide data which may be used to establis...", "font": {"color": "black"}, "id": "ent-977351c5fb1208d1844d51cfd65e5403", "label": "ent-977351c5fb1208d1844d51cfd65e5403", "name": "Thermal Functional Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Bar\nA bar is either of two parts which, after being placed in their slots and when connected togethe...", "font": {"color": "black"}, "id": "ent-ddc35f88fa71b6ef142ae61f35364653", "label": "ent-ddc35f88fa71b6ef142ae61f35364653", "name": "Bar", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "webstore.iec.ch/catalogue\nA stand-alone application provided by the IEC for consulting bibliographic...", "font": {"color": "black"}, "id": "ent-14f6e3919934ff663e6e21322747e6af", "label": "ent-14f6e3919934ff663e6e21322747e6af", "name": "webstore.iec.ch/catalogue", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO/IEC Directives, Part 1\nA foundational directive that outlines the process for developing interna...", "font": {"color": "black"}, "id": "ent-067a526b20bdc679d0d98e2e84494c1f", "label": "ent-067a526b20bdc679d0d98e2e84494c1f", "name": "ISO/IEC Directives, Part 1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Diagnostic Test\nA Diagnostic Test applies a diagnostic factor to a test specimen to discern its cond...", "font": {"color": "black"}, "id": "ent-3c5d5a334fa8ff2bfcf7218d86794e23", "label": "ent-3c5d5a334fa8ff2bfcf7218d86794e23", "name": "Diagnostic Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "NEMA MG 1:2016\nNEMA MG 1:2016 is a standard for motors and generators, including part 7 which covers...", "font": {"color": "black"}, "id": "ent-1da986a48187bbb81839f8c5efaab6f7", "label": "ent-1da986a48187bbb81839f8c5efaab6f7", "name": "NEMA MG 1:2016", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Up (Rated Lightning-Impulse Voltage Withstand)\nThe peak value of the impulse voltage that a machine ...", "font": {"color": "black"}, "id": "ent-d34f23098bd26d7c9964aa25845d6e58", "label": "ent-d34f23098bd26d7c9964aa25845d6e58", "name": "Up (Rated Lightning-Impulse Voltage Withstand)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Functional Evaluation\nFunctional evaluation involves comprehensive testing and assessment procedures...", "font": {"color": "black"}, "id": "ent-11c36b48b4761ec1f12b104349800168", "label": "ent-11c36b48b4761ec1f12b104349800168", "name": "Functional Evaluation", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating machinery technical committee (TC2)\nThis is the specific technical committee within IEC tha...", "font": {"color": "black"}, "id": "ent-105f1e08bf867b992216e3db294df8aa", "label": "ent-105f1e08bf867b992216e3db294df8aa", "name": "Rotating machinery technical committee (TC2)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC\nThe International Electrotechnical Commission (IEC), based in Geneva, Switzerland, is a leading ...", "font": {"color": "black"}, "id": "ent-c221291e3a0d7879b5dabb8a6b10903f", "label": "ent-c221291e3a0d7879b5dabb8a6b10903f", "name": "IEC", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "API 541\nA category of standards also used as a reference in the harmonization efforts made by IEC TC...", "font": {"color": "black"}, "id": "ent-a53c60a885f8a7a98b75682959748865", "label": "ent-a53c60a885f8a7a98b75682959748865", "name": "API 541", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Endurance Tests\nEndurance tests are part of the comprehensive testing procedures that evaluate an in...", "font": {"color": "black"}, "id": "ent-ffdf08e5ff1a05dfacc30961db366535", "label": "ent-ffdf08e5ff1a05dfacc30961db366535", "name": "Endurance Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines\nRefers to a type of machinery that includes synchronous machines with \u0027...", "font": {"color": "black"}, "id": "ent-4b3e1e720e61e4e6fb0276f318765164", "label": "ent-4b3e1e720e61e4e6fb0276f318765164", "name": "Rotating Electrical Machines", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60060-1\nIEC 60060-1 is a standard that defines the frequency range for power frequency voltage t...", "font": {"color": "black"}, "id": "ent-d7f14ceedfe276fd84d83b9e685bf037", "label": "ent-d7f14ceedfe276fd84d83b9e685bf037", "name": "IEC 60060-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Electropedia\nThe IEC Electropedia is a terminological database maintained by the International E...", "font": {"color": "black"}, "id": "ent-a3403a06eadba31001027d40cb9db75d", "label": "ent-a3403a06eadba31001027d40cb9db75d", "name": "IEC Electropedia", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Formette\nA special test model used for assessing the electrical insulation system in form-wound wind...", "font": {"color": "black"}, "id": "ent-8a2ca840f02337ce7f1d07c70c468330", "label": "ent-8a2ca840f02337ce7f1d07c70c468330", "name": "Formette", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Environmental functional tests\nEnvironmental functional tests evaluate how environmental factors, in...", "font": {"color": "black"}, "id": "ent-3d91cb466c349445b6a2e061680dada8", "label": "ent-3d91cb466c349445b6a2e061680dada8", "name": "Environmental functional tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Interturn Impulse Testing\nAn event that refers to the indirect method of proving the impulse voltage...", "font": {"color": "black"}, "id": "ent-8a2b5a6b5b6cdffd33d108f295bd67cd", "label": "ent-8a2b5a6b5b6cdffd33d108f295bd67cd", "name": "Interturn Impulse Testing", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Test Levels\nThe calculated values used to determine if an electrical component or assembly is compli...", "font": {"color": "black"}, "id": "ent-0a572042c520936d3be11097da8ad5da", "label": "ent-0a572042c520936d3be11097da8ad5da", "name": "Test Levels", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 61858-1\nIEC 61858-1 is a category of horizontal standards describing simple material tests, spec...", "font": {"color": "black"}, "id": "ent-688086b019a640fe3f19fb567ce3e33a", "label": "ent-688086b019a640fe3f19fb567ce3e33a", "name": "IEC 61858-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Multifactor Functional Tests\nMultifactor Functional Tests are comprehensive evaluations that simulta...", "font": {"color": "black"}, "id": "ent-bc649d7c2e346a5e9937b2fc04096845", "label": "ent-bc649d7c2e346a5e9937b2fc04096845", "name": "Multifactor Functional Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEEE 841\nAnother standard concerning rotating machinery, referenced for harmonization purposes by IE...", "font": {"color": "black"}, "id": "ent-9d8c1ff4e2be108345cd60dcf48a9ad9", "label": "ent-9d8c1ff4e2be108345cd60dcf48a9ad9", "name": "IEEE 841", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Candidate Insulation System\nA Candidate Insulation System is an insulation system under testing to d...", "font": {"color": "black"}, "id": "ent-10d7faeb714c3f71825a34fe0c3cfd68", "label": "ent-10d7faeb714c3f71825a34fe0c3cfd68", "name": "Candidate Insulation System", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines - Part 15: Impulse Voltage Withstand Levels\nThis document represents an...", "font": {"color": "black"}, "id": "ent-2a04bc66f675ca8b4c5c66d2fbd04c1a", "label": "ent-2a04bc66f675ca8b4c5c66d2fbd04c1a", "name": "Rotating Electrical Machines - Part 15: Impulse Voltage Withstand Levels", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Form-Wound Stator Coils\nCoils which are preformed to shape, insulated and substantially completed be...", "font": {"color": "black"}, "id": "ent-aaa3ac71bdc13c2188dfab9c61980dbb", "label": "ent-aaa3ac71bdc13c2188dfab9c61980dbb", "name": "Form-Wound Stator Coils", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Ageing Factor\nA factor of influence that causes ageing in the insulation systems....", "font": {"color": "black"}, "id": "ent-55b361b41a0b06fb5227a54731bc6587", "label": "ent-55b361b41a0b06fb5227a54731bc6587", "name": "Ageing Factor", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "International Standard IEC 60034-15\nThe standard for impulse voltage withstand levels of form-wound ...", "font": {"color": "black"}, "id": "ent-16b21cdf4b5936ed3c9063e3932f5ebe", "label": "ent-16b21cdf4b5936ed3c9063e3932f5ebe", "name": "International Standard IEC 60034-15", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Special Endurance Tests\nSpecial endurance tests include specific tests designed to assess particular...", "font": {"color": "black"}, "id": "ent-0b15393642ef6502a4eef9860c813e4f", "label": "ent-0b15393642ef6502a4eef9860c813e4f", "name": "Special Endurance Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-27-3\nIEC 60034-27-3 is a standard issued by the International Electrotechnical Commission ...", "font": {"color": "black"}, "id": "ent-57769e40cd2245d3da7af2c9a94b8867", "label": "ent-57769e40cd2245d3da7af2c9a94b8867", "name": "IEC 60034-27-3", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60050-411:1996\n\u003c|\"International Electrotechnical Vocabulary (IEV) - Part 411: Rotating machinery...", "font": {"color": "black"}, "id": "ent-595da760fbb9cf9821c2cb23b0e282b4", "label": "ent-595da760fbb9cf9821c2cb23b0e282b4", "name": "IEC 60050-411:1996", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "International Electrotechnical Commission (IEC)\nThe International Electrotechnical Commission (IEC) ...", "font": {"color": "black"}, "id": "ent-19d3a783ae6a456a381fd95ae105f840", "label": "ent-19d3a783ae6a456a381fd95ae105f840", "name": "International Electrotechnical Commission (IEC)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure B.1\nAn example circuit diagram used in impulse testing, featuring a semiconducting switch for...", "font": {"color": "black"}, "id": "ent-dfa59c0bededcddcf8242964d20c2da9", "label": "ent-dfa59c0bededcddcf8242964d20c2da9", "name": "Figure B.1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Weibull distribution\nThe Weibull distribution is a statistical tool used in reliability engineering ...", "font": {"color": "black"}, "id": "ent-6698e83fdddd27687ffff062a981294f", "label": "ent-6698e83fdddd27687ffff062a981294f", "name": "Weibull distribution", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "NEMA MG 1\nA standard related to rotating machinery, used as a reference in the harmonization efforts...", "font": {"color": "black"}, "id": "ent-1c16ac0e9378ba17fccd4f3fe11c8f36", "label": "ent-1c16ac0e9378ba17fccd4f3fe11c8f36", "name": "NEMA MG 1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18-31\n\u003c|\"Another IEC category document that specifies methods or criteria related to the p...", "font": {"color": "black"}, "id": "ent-dff7ee4323a36a801701c3b40400c796", "label": "ent-dff7ee4323a36a801701c3b40400c796", "name": "IEC 60034-18-31", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60505\nIEC 60505 is a standard issued by the International Electrotechnical Commission (IEC) that...", "font": {"color": "black"}, "id": "ent-3d8a90fc022076fbb3ec66b66d0326f7", "label": "ent-3d8a90fc022076fbb3ec66b66d0326f7", "name": "IEC 60505", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO/IEC Directives, Part 2\nDirectives under which this publication has been drafted, likely governin...", "font": {"color": "black"}, "id": "ent-6e5cd912ff5d643500b1930abcbfeb65", "label": "ent-6e5cd912ff5d643500b1930abcbfeb65", "name": "ISO/IEC Directives, Part 2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Quality Control Test\nConducted in order to ensure that product quality meets a set of benchmarks, re...", "font": {"color": "black"}, "id": "ent-d3409ef9037e6f71436ec4a5a67e3b0c", "label": "ent-d3409ef9037e6f71436ec4a5a67e3b0c", "name": "Quality Control Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Table 1\nTable 1 is a comprehensive reference table that provides detailed specifications essential f...", "font": {"color": "black"}, "id": "ent-295bea63794242b0334ccec0d6af4549", "label": "ent-295bea63794242b0334ccec0d6af4549", "name": "Table 1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Form-Wound Winding\nA form-wound winding consists of preformed, insulated coils or bars that are subs...", "font": {"color": "black"}, "id": "ent-8a00933672fef1e9d94a6c05ddc43fff", "label": "ent-8a00933672fef1e9d94a6c05ddc43fff", "name": "Form-Wound Winding", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Technical Committees\nTechnical Committees are groups within the International Electrotechnical Commi...", "font": {"color": "black"}, "id": "ent-15011248b0686ae9e465ba5bbe88980f", "label": "ent-15011248b0686ae9e465ba5bbe88980f", "name": "Technical Committees", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "DC machines\nDC machines are a category of electrical motors that use direct current for operation.\u003cS...", "font": {"color": "black"}, "id": "ent-2a451fead1d1244a218f04b639a4c596", "label": "ent-2a451fead1d1244a218f04b639a4c596", "name": "DC machines", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO Online Browsing Platform\nThe ISO Online Browsing Platform provides access to ISO standards and t...", "font": {"color": "black"}, "id": "ent-4508dfa343c0135cdb31abe2b1ce8c2b", "label": "ent-4508dfa343c0135cdb31abe2b1ce8c2b", "name": "ISO Online Browsing Platform", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rated Speed\nRated speed is a category that defines the operational range of speeds at which the perf...", "font": {"color": "black"}, "id": "ent-e4f167a47e5565c8c57722ba6b34144b", "label": "ent-e4f167a47e5565c8c57722ba6b34144b", "name": "Rated Speed", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Elastic Mounts\nElastic mounts are not permitted during vibration measurements and shop running tests...", "font": {"color": "black"}, "id": "ent-96c8acc41971a5ae238ea0d0b6e263d6", "label": "ent-96c8acc41971a5ae238ea0d0b6e263d6", "name": "Elastic Mounts", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "vibration transducer\nA vibration transducer is an instrument used for measuring the vibration levels...", "font": {"color": "black"}, "id": "ent-8f2a31b49cf0c4f6dc3d66b26370475b", "label": "ent-8f2a31b49cf0c4f6dc3d66b26370475b", "name": "vibration transducer", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-1\nIEC 60034-1 is a comprehensive technical standard issued by the International Electrotec...", "font": {"color": "black"}, "id": "ent-4b63b3ebb2d6b60462116a86a5d4c4dc", "label": "ent-4b63b3ebb2d6b60462116a86a5d4c4dc", "name": "IEC 60034-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines - Part 18-1: Functional Evaluation Of Insulation Systems - General Guid...", "font": {"color": "black"}, "id": "ent-82a9a4093163d9a030384296a81195a4", "label": "ent-82a9a4093163d9a030384296a81195a4", "name": "Rotating Electrical Machines - Part 18-1: Functional Evaluation Of Insulation Systems - General Guidelines", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60493-1\nA standard used in functional evaluation which defines methods for assessing the perform...", "font": {"color": "black"}, "id": "ent-1df8e6706282667ea0b8537d51bb4e2b", "label": "ent-1df8e6706282667ea0b8537d51bb4e2b", "name": "IEC 60493-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Relative Shaft Vibration\nA specific type of vibration measurement focusing on the relative displacem...", "font": {"color": "black"}, "id": "ent-23ce2b206b0e21a721b4cc167012de5b", "label": "ent-23ce2b206b0e21a721b4cc167012de5b", "name": "Relative Shaft Vibration", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Central Office\nThe IEC Central Office, situated in Geneva, Switzerland, serves as the main admin...", "font": {"color": "black"}, "id": "ent-cd2169c018deff45299cd710d4114f06", "label": "ent-cd2169c018deff45299cd710d4114f06", "name": "IEC Central Office", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Electrical Insulating Materials (EIM)\nElectrical insulating materials are used in electrotechnical d...", "font": {"color": "black"}, "id": "ent-846fa5fad5bf3dec5cd956fab791e38a", "label": "ent-846fa5fad5bf3dec5cd956fab791e38a", "name": "Electrical Insulating Materials (EIM)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Factor of Influence\nStress imposed by conditions of operation, environment or tests that may affect ...", "font": {"color": "black"}, "id": "ent-40dab4299888efbfafb2627039884c8e", "label": "ent-40dab4299888efbfafb2627039884c8e", "name": "Factor of Influence", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "End-Point Criterion\nSelected value of a characteristic of a test object indicating the end of its te...", "font": {"color": "black"}, "id": "ent-fe4e1779a0137ba633ff9eeeae3c3ecf", "label": "ent-fe4e1779a0137ba633ff9eeeae3c3ecf", "name": "End-Point Criterion", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "API Standard 547:2017\nAPI Standard 547:2017 outlines standards for general-purpose form-wound squirr...", "font": {"color": "black"}, "id": "ent-b29e2ef898c8f4947ff4a6f5f50bad74", "label": "ent-b29e2ef898c8f4947ff4a6f5f50bad74", "name": "API Standard 547:2017", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Power-Frequency Voltage Withstand Test\nThis is an alternative test method used instead of the Lightn...", "font": {"color": "black"}, "id": "ent-897f86cef20c000581e83a8de82b70ec", "label": "ent-897f86cef20c000581e83a8de82b70ec", "name": "Power-Frequency Voltage Withstand Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Lightning Impulse Voltage Withstand Test Of The Main Insulation\nThis event involves applying a light...", "font": {"color": "black"}, "id": "ent-b4b09dc1b4def1b839bf8bc873bb485b", "label": "ent-b4b09dc1b4def1b839bf8bc873bb485b", "name": "Lightning Impulse Voltage Withstand Test Of The Main Insulation", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Electrical Insulation Systems (EIS)\nRefers to insulating structures containing one or more electrica...", "font": {"color": "black"}, "id": "ent-f4a96016c9cd0c35dad1591a4cdc1638", "label": "ent-f4a96016c9cd0c35dad1591a4cdc1638", "name": "Electrical Insulation Systems (EIS)", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60085\nIEC 60085 is an industrial standard defined by the International Electrotechnical Commissi...", "font": {"color": "black"}, "id": "ent-f4c68219b826569ad96fb90dfad9b317", "label": "ent-f4c68219b826569ad96fb90dfad9b317", "name": "IEC 60085", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Test Object\nA unit being tested which may be an actual machine or part thereof, or a special test mo...", "font": {"color": "black"}, "id": "ent-6921b9217ab8ee0c2625a2cdfaec200b", "label": "ent-6921b9217ab8ee0c2625a2cdfaec200b", "name": "Test Object", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Acceptance Tests\nAcceptance tests are performed to verify the quality and compliance of insulation m...", "font": {"color": "black"}, "id": "ent-e27e03baf640129a05c18c82ddad33d4", "label": "ent-e27e03baf640129a05c18c82ddad33d4", "name": "Acceptance Tests", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 10817-1\nPart of ISO standards related to relative and absolute sensing of radial vibration from ...", "font": {"color": "black"}, "id": "ent-cf93e9017aefbf8a8c26d369e1f3aaaf", "label": "ent-cf93e9017aefbf8a8c26d369e1f3aaaf", "name": "ISO 10817-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Technical Committee 2\nIEC Technical Committee 2 is responsible within the International Electrot...", "font": {"color": "black"}, "id": "ent-d38d664b206152e5b6e988ce1bf1e27b", "label": "ent-d38d664b206152e5b6e988ce1bf1e27b", "name": "IEC Technical Committee 2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-7\nIEC 60034-7 is a standard from the International Electrotechnical Commission concerning ...", "font": {"color": "black"}, "id": "ent-3e396614aadf96ed2fca58dee4bc913f", "label": "ent-3e396614aadf96ed2fca58dee4bc913f", "name": "IEC 60034-7", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "type test\nA type test is an examination of one or more machines made to a certain design to ensure t...", "font": {"color": "black"}, "id": "ent-e047b5feb2d97865cc8bc88c9d8ae36d", "label": "ent-e047b5feb2d97865cc8bc88c9d8ae36d", "name": "type test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Routine Test\nA routine test performed during or after the manufacture to ensure compliance with cert...", "font": {"color": "black"}, "id": "ent-e09771b80029ee20cb5b191572d6a5db", "label": "ent-e09771b80029ee20cb5b191572d6a5db", "name": "Routine Test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC National Committees\nA category of organizations representing individual countries within the IEC...", "font": {"color": "black"}, "id": "ent-427c982bd5e1a43073b1adc08476040a", "label": "ent-427c982bd5e1a43073b1adc08476040a", "name": "IEC National Committees", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Static Displacement Z\nStatic displacement Z refers to the measurement used in assessing the performa...", "font": {"color": "black"}, "id": "ent-8dccdb0902956106882a7292992ffadb", "label": "ent-8dccdb0902956106882a7292992ffadb", "name": "Static Displacement Z", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Geneva, Switzerland\nGeneva, Switzerland is the location of IEC headquarters.\u003cSEP\u003eGeneva, Switzerland...", "font": {"color": "black"}, "id": "ent-d89937a1dae766a69c5de14df0a7342a", "label": "ent-d89937a1dae766a69c5de14df0a7342a", "name": "Geneva, Switzerland", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Rotating Electrical Machines \u2013 Part 14: Mechanical Vibration\nThis document specifies factory accepta...", "font": {"color": "black"}, "id": "ent-fdfc176d378919f5b75f2bf67241a868", "label": "ent-fdfc176d378919f5b75f2bf67241a868", "name": "Rotating Electrical Machines \u2013 Part 14: Mechanical Vibration", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 2954\nStandard related to mechanical vibration measurement for rotating and reciprocating machine...", "font": {"color": "black"}, "id": "ent-365d71d6d09abf5dc8209b5359e318ed", "label": "ent-365d71d6d09abf5dc8209b5359e318ed", "name": "ISO 2954", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Figure B.2\nA typical waveform generated from the impulse generator, showing voltage and time charact...", "font": {"color": "black"}, "id": "ent-814ed97829ed34e4ca54219834719785", "label": "ent-814ed97829ed34e4ca54219834719785", "name": "Figure B.2", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO 20816-1\nISO 20816-1 is a standard that provides guidelines and limits for vibration in machines,...", "font": {"color": "black"}, "id": "ent-c1b8203757e08f0276cafa966eea5c89", "label": "ent-c1b8203757e08f0276cafa966eea5c89", "name": "ISO 20816-1", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "Thermo-mechanical cycling test\nA thermo-mechanical cycling test is an experimental method used to ev...", "font": {"color": "black"}, "id": "ent-45c1b82f5dee63581840d6de7aab730c", "label": "ent-45c1b82f5dee63581840d6de7aab730c", "name": "Thermo-mechanical cycling test", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO\nISO is an international organization that develops standards, including those related to conduct...", "font": {"color": "black"}, "id": "ent-5b512ee8a59deb284ad0a6a035ba10b1", "label": "ent-5b512ee8a59deb284ad0a6a035ba10b1", "name": "ISO", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "ISO/IEC Directives\nThe ISO/IEC Directives are a set of guidelines and procedures jointly established...", "font": {"color": "black"}, "id": "ent-516929897847d71cbb8e96be20d5779a", "label": "ent-516929897847d71cbb8e96be20d5779a", "name": "ISO/IEC Directives", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC Standard\nAn IEC Standard refers to a document produced by the International Electrotechnical Com...", "font": {"color": "black"}, "id": "ent-8794f70b460b3bf915234b7cd41e95a5", "label": "ent-8794f70b460b3bf915234b7cd41e95a5", "name": "IEC Standard", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "CH-1211 Geneva 20\nThe postal address for the IEC Central Office, situated in Geneva.\u003cSEP\u003eThis is the...", "font": {"color": "black"}, "id": "ent-0a88f12e92de59855ddda9e906f383b0", "label": "ent-0a88f12e92de59855ddda9e906f383b0", "name": "CH-1211 Geneva 20", "shape": "dot", "size": 10, "type": "Unknown"}, {"color": "#97c2fc", "content": "IEC 60034-18-21\nIEC 60034-18-21 is a category of standards issued by the International Electrotechni...", "font": {"color": "black"}, "id": "ent-0b6ab8e53a11aaf5b6b85b46ea46c7ae", "label": "ent-0b6ab8e53a11aaf5b6b85b46ea46c7ae", "name": "IEC 60034-18-21", "shape": "dot", "size": 10, "type": "Unknown"}]);
+                  edges = new vis.DataSet([]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {"nodes": {"borderWidth": 2, "borderWidthSelected": 4, "size": 30, "shape": "dot", "font": {"size": 14, "face": "Tahoma"}}, "edges": {"color": {"inherit": true}, "smooth": {"enabled": false}}, "physics": {"barnesHut": {"gravitationalConstant": -80000, "springLength": 250, "springConstant": 0.001}, "minVelocity": 0.75}};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+                      network.on("stabilizationProgress", function(params) {
+                          document.getElementById('loadingBar').removeAttribute("style");
+                          var maxWidth = 496;
+                          var minWidth = 20;
+                          var widthFactor = params.iterations/params.total;
+                          var width = Math.max(minWidth,maxWidth * widthFactor);
+                          document.getElementById('bar').style.width = width + 'px';
+                          document.getElementById('text').innerHTML = Math.round(widthFactor*100) + '%';
+                      });
+                      network.once("stabilizationIterationsDone", function() {
+                          document.getElementById('text').innerHTML = '100%';
+                          document.getElementById('bar').style.width = '496px';
+                          document.getElementById('loadingBar').style.opacity = 0;
+                          // really clean the dom element
+                          setTimeout(function () {document.getElementById('loadingBar').style.display = 'none';}, 500);
+                      });
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

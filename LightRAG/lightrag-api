@@ -1,0 +1,4 @@
+#!/bin/bash
+
+source /home/motormaven/PycharmProjects/LightRAGapiIEC/.venv/bin/activate
+lightrag-server --llm-binding azure_openai --embedding-binding ollama
